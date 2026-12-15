@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -46,10 +47,15 @@ public class MinimumPayService extends BaseTask {
     @Override
     protected List<StoreInfo> filterStoreInfos(MonitorConfigEntity notifyConfig, List<StoreInfo> storeInfos) {
         MinimumPayExtNotifyConfig extNotifyConfig = JSON.parseObject(notifyConfig.getExtConfig(), MinimumPayExtNotifyConfig.class);
+        Integer maxDistanceMeters = extNotifyConfig.getMaxDistanceKm() == null
+                ? null
+                : extNotifyConfig.getMaxDistanceKm().multiply(BigDecimal.valueOf(1000)).intValue();
         return storeInfos
                 .stream()
                 .filter(storeInfo -> storeInfo.getLeftNumber() != null && storeInfo.getLeftNumber() > 0)
                 .filter(storeInfo -> storeInfo.getPrice().subtract(storeInfo.getRebatePrice()).compareTo(extNotifyConfig.getMinimumPay()) <= 0)
+                .filter(storeInfo -> maxDistanceMeters == null
+                        || (storeInfo.getDistance() != null && storeInfo.getDistance() <= maxDistanceMeters))
                 .filter(storeInfo -> storePushedHistoryService.findByNotifyIdAndUniqIdAll(notifyConfig.getId(), storeInfo.getUniqId()) == null)
                 .toList();
     }

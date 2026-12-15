@@ -1,5 +1,6 @@
 package io.github.xiaocan.model;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,4 +20,11 @@ public class MinimumPayExtNotifyConfig extends AbstractExtNotifyConfig{
      */
     @Min(value = 1)
     private BigDecimal minimumPay;
+
+    /**
+     * 距离限制（公里），为空表示不限制距离
+     * 配置后仅推送距离监控位置不超过该距离的门店
+     */
+    @DecimalMin(value = "0", inclusive = false, message = "距离限制必须大于0")
+    private BigDecimal maxDistanceKm;
 }
