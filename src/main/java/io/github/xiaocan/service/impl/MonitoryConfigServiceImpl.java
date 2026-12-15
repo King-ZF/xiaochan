@@ -117,6 +117,13 @@ public class MonitoryConfigServiceImpl extends ServiceImpl<NotifyConfigMapper, M
                 throw new BusinessException("未填写 cron 表达式时，开始时间、结束时间、运行星期必须填写");
             }
         }
+        // cron 随机偏移校验：仅配置 cron 时生效
+        if (!StringUtils.hasText(dto.getCron())) {
+            dto.setCronRandomOffset(null);
+        } else if (dto.getCronRandomOffset() != null
+                && (dto.getCronRandomOffset() < 0 || dto.getCronRandomOffset() > 86400)) {
+            throw new BusinessException("cron 随机偏移秒数必须在 0-86400 之间");
+        }
 
         UserEntity user = userService.getByCurrentRequest();
         MonitorConfigEntity entity;

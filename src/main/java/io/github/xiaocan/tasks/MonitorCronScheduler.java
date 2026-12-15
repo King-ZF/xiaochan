@@ -9,13 +9,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.Trigger;
+import org.springframework.scheduling.TriggerContext;
 import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 监控配置 cron 动态调度器
@@ -81,11 +85,17 @@ public class MonitorCronScheduler {
         // 避免重复调度
         cancel(config.getId());
         try {
-            CronTrigger trigger = new CronTrigger(cron.trim());
+            CronTrigger cronTrigger = new CronTrigger(cron.trim());
+            int randomOffsetSeconds = config.getCronRandomOffset() == null
+                    ? 0 : Math.max(0, config.getCronRandomOffset());
+            Trigger trigger = randomOffsetSeconds > 0
+                    ? new RandomCronTrigger(cronTrigger, randomOffsetSeconds)
+                    : cronTrigger;
             ScheduledFuture<?> future = taskScheduler.schedule(() -> execute(config), trigger);
             if (future != null) {
                 scheduledFutureMap.put(config.getId(), future);
-                log.info("已注册 cron 调度任务 configId: {}, type: {}, cron: {}", config.getId(), config.getType(), cron);
+                log.info("已注册 cron 调度任务 configId: {}, type: {}, cron: {}, 随机偏移秒数: {}",
+                        config.getId(), config.getType(), cron, randomOffsetSeconds);
             }
         } catch (Exception e) {
             log.error("注册 cron 调度任务失败 configId: {}, cron: {}", config.getId(), cron, e);
@@ -124,6 +134,28 @@ public class MonitorCronScheduler {
             }
         } catch (Exception e) {
             log.error("cron 动态调度任务执行异常 configId: {}", latest.getId(), e);
+        }
+    }
+
+    /**
+     * 带随机偏移的 cron 触发器：在 cron 计算的下次执行时间上增加 [0, maxOffsetSeconds] 的随机延迟
+     */
+    private static class RandomCronTrigger implements Trigger {
+        private final CronTrigger delegate;
+        private final int maxOffsetSeconds;
+
+        private RandomCronTrigger(CronTrigger delegate, int maxOffsetSeconds) {
+            this.delegate = delegate;
+            this.maxOffsetSeconds = maxOffsetSeconds;
+        }
+
+        @Override
+        public Instant nextExecution(TriggerContext triggerContext) {
+            Instant next = delegate.nextExecution(triggerContext);
+            if (next == null) {
+                return null;
+            }
+            return next.plusSeconds(ThreadLocalRandom.current().nextInt(maxOffsetSeconds + 1));
         }
     }
 }

@@ -205,3 +205,7 @@ ALTER TABLE `store_pushed_history`
     ADD COLUMN `location_id` bigint NULL DEFAULT NULL COMMENT '位置信息ID' AFTER `notify_config_id`,
     ADD INDEX `idx_location_id` (`location_id` ASC);
 
+-- 2026年12月15日 监控配置新增 cron 随机偏移秒数字段
+ALTER TABLE `monitor_config`
+    ADD COLUMN `cron_random_offset` int NULL DEFAULT NULL COMMENT 'cron 触发后的随机偏移秒数（0-N 秒随机延迟，为空或0表示不偏移）' AFTER `cron`;
+

@@ -47,6 +47,10 @@ public class NotifyConfigVO {
      */
     private String cron;
     /**
+     * cron 触发后的随机偏移秒数（0-N 秒随机延迟，为空或0表示不偏移）
+     */
+    private Integer cronRandomOffset;
+    /**
      * 门店提醒扩展配置
      */
     private StoreExtNotifyConfig storeExtNotifyConfig;
